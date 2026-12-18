@@ -4,7 +4,7 @@
 
 ## Организация разработки
 
-Для каждой лабораторной работы используется отдельная feature-ветка. Изменения вносятся в ветку `main` через Pull Request после одобрения преподавателем.
+Для каждой лабораторной работы используется отдельная feature-ветка. Изменения вносятся в ветку `main` через Pull Request после успешного прохождения автоматических проверок.
 
 ## Лабораторные работы
 
@@ -19,7 +19,7 @@
 - Статический анализ: Cppcheck.
 - Документация: Doxygen.
 
-[Описание лабораторной работы №1](https://github.com/Tarrk-dev/ppois-lab/blob/feature/lab1-rectangle-set/lab1/README.md) · [Releases](https://github.com/Tarrk-dev/ppois-lab/releases/tag/lab1-9) · [GitHub Actions](https://github.com/Tarrk-dev/ppois-lab/actions)
+[Описание лабораторной работы №1](lab1/README.md) · [Releases](https://github.com/Tarrk-dev/ppois-lab/releases) · [GitHub Actions](https://github.com/Tarrk-dev/ppois-lab/actions)
 
 ### Лабораторная работа №2. Крупный ООП-проект
 
@@ -33,17 +33,15 @@
 - Предметная модель: 55 классов, 260 полей, 213 содержательных методов, 130 ассоциаций, 14 специализированных исключений.
 - Документация: README с описанием классов, их полей, методов и связей.
 
-[Описание лабораторной работы №2](https://github.com/Tarrk-dev/ppois-lab/blob/feature/lab2-repair-firm/lab2/README.md) · [Releases](https://github.com/Tarrk-dev/ppois-lab/releases/tag/lab2-1) · [GitHub Actions](https://github.com/Tarrk-dev/ppois-lab/actions)
+[Описание лабораторной работы №2](lab2/README.md) · [Releases](https://github.com/Tarrk-dev/ppois-lab/releases) · [GitHub Actions](https://github.com/Tarrk-dev/ppois-lab/actions)
 
 ## Структура репозитория
-
-Целевая структура после объединения одобренных Pull Request:
 
 ```text
 ppois-lab/
 ├── .github/workflows/   # Конфигурация CI/CD
-├── lab1/               # Первая лабораторная работа
-├── lab2/               # Вторая лабораторная работа
+├── lab1/                # Первая лабораторная работа
+├── lab2/                # Вторая лабораторная работа
 ├── .gitignore
 └── README.md
 ```
