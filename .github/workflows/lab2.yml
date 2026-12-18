@@ -1,0 +1,89 @@
+name: Lab 2 — build, test, coverage and release
+
+on:
+  push:
+    branches: ['**']
+    paths: ['lab2/**', '.github/workflows/lab2.yml']
+  pull_request:
+    branches: [main]
+    paths: ['lab2/**', '.github/workflows/lab2.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    name: MSVC — build, tests and coverage (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          choco install cppcheck opencppcoverage -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Static analysis
+        run: |
+          $cppcheck = Join-Path $env:ProgramFiles 'Cppcheck\cppcheck.exe'
+          & $cppcheck --check-level=exhaustive --std=c++17 --language=c++ --enable=warning,style,performance,portability --error-exitcode=1 --suppress=missingIncludeSystem -I lab2/include lab2/src
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Configure
+        run: cmake -S lab2 -B lab2/build -A x64
+      - name: Build Debug with PDB symbols
+        run: cmake --build lab2/build --config Debug --parallel 2
+      - name: Run all tests including CLI
+        run: ctest --test-dir lab2/build -C Debug --output-on-failure --timeout 30
+      - name: Enforce line coverage greater than 90 percent
+        run: |
+          $coverage = Join-Path $env:ProgramFiles 'OpenCppCoverage\OpenCppCoverage.exe'
+          $root = (Resolve-Path 'lab2').Path
+          & $coverage --continue_after_cpp_exception --modules "$root\build\Debug\AllTests.exe" --sources "$root\src" --sources "$root\include" --export_type "cobertura:$root\coverage.xml" -- "$root\build\Debug\AllTests.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [xml]$report = Get-Content "$root\coverage.xml" -Raw
+          $total = [long]$report.coverage.'lines-valid'
+          $covered = [long]$report.coverage.'lines-covered'
+          if ($total -le 0) { throw 'Coverage report is empty.' }
+          $rate = [math]::Round(100.0 * $covered / $total, 2)
+          "$covered / $total lines covered: $rate%" | Tee-Object -FilePath "$root\coverage-report.txt"
+          if ($covered * 100 -le $total * 90) { throw 'Coverage must be strictly greater than 90%.' }
+      - name: Build Release
+        run: cmake --build lab2/build --config Release --parallel 2
+      - name: Verify Release tests
+        run: ctest --test-dir lab2/build -C Release --output-on-failure --timeout 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab2-windows
+          path: lab2/build/Release/ppois-lab2.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab2-reports
+          path: |
+            lab2/coverage.xml
+            lab2/coverage-report.txt
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish verified Windows build
+    needs: windows-build
+    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/lab2-repair-firm') }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lab2-windows
+          path: artifacts
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lab2-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Lab 2 — Windows build ${{ github.run_number }}
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          files: artifacts/ppois-lab2.exe
+          fail_on_unmatched_files: true
